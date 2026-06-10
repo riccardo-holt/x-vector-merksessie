@@ -7,6 +7,38 @@ const LOGO_WHITE = "assets/logo-xvector-white.svg";
 
 const NAV_KEY = "xv_mv_nav_v1";
 
+function LoginScreen({ onSignIn, busy, error }) {
+  const presetEmail = (window.MV_SUPABASE && window.MV_SUPABASE.loginEmail) || "";
+  const [email, setEmail] = useState(presetEmail);
+  const [pw, setPw] = useState("");
+  const submit = (e) => { if (e) e.preventDefault(); if (!busy) onSignIn(email, pw); };
+  return (
+    <div className="mv-login">
+      <form className="mv-login__card" onSubmit={submit}>
+        <img className="mv-login__logo" src={LOGO_NAVY} alt="x vector" />
+        <h1>Merkverkenning</h1>
+        <p className="mv-login__sub">Log in om verder te gaan.</p>
+        {!presetEmail && (
+          <div className="mv-field">
+            <label>E-mail</label>
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+              placeholder="naam@xvector.nl" autoFocus autoComplete="username" />
+          </div>
+        )}
+        <div className="mv-field">
+          <label>Wachtwoord</label>
+          <input type="password" value={pw} onChange={(e) => setPw(e.target.value)}
+            placeholder="Je wachtwoord" autoFocus={!!presetEmail} autoComplete="current-password" />
+        </div>
+        {error && <div className="mv-login__err">{error}</div>}
+        <button className="mv-login__btn" type="submit" disabled={busy || !pw}>
+          {busy ? "Bezig…" : "Inloggen"}
+        </button>
+      </form>
+    </div>
+  );
+}
+
 function MerkverkenningApp() {
   const [sessions, setSessions] = useState(() => MVStore.loadAll());
   const [view, setView] = useState("portal");      // 'portal' | 'session'
@@ -15,10 +47,18 @@ function MerkverkenningApp() {
   const [prep, setPrep] = useState(false);
   const [saving, setSaving] = useState(false);
   const [jumpOpen, setJumpOpen] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState(MVCloud.configured() ? "loading" : "local"); // local|loading|ok|error
+  const authGate = MVCloud.configured();
+  const [authUser, setAuthUser] = useState(null);
+  const [authReady, setAuthReady] = useState(!authGate); // no cloud → no login needed
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState(null);
 
   const [wrapRef, scale] = useStageScale(1600, 900);
   const saveTimer = useRef(null);
   const firstRun = useRef(true);
+  const dirty = useRef(new Set());
+  const markDirty = (id) => { if (id) dirty.current.add(id); };
 
   // restore last position
   useEffect(() => {
@@ -33,13 +73,69 @@ function MerkverkenningApp() {
     // eslint-disable-next-line
   }, []);
 
-  // persist sessions (debounced)
+  // check existing login + subscribe to auth changes
+  useEffect(() => {
+    if (!authGate) return;
+    let unsub = null;
+    MVCloud.getUser().then((u) => {
+      setAuthUser(u);
+      setAuthReady(true);
+      MVCloud.onAuth((next) => setAuthUser(next)).then((fn) => { unsub = fn; });
+    }).catch((e) => { console.error("auth check mislukt", e); setAuthReady(true); });
+    return () => { if (unsub) unsub(); };
+    // eslint-disable-next-line
+  }, []);
+
+  const doSignIn = useCallback(async (email, password) => {
+    setAuthBusy(true); setAuthError(null);
+    const r = await MVCloud.signIn(email, password);
+    setAuthBusy(false);
+    if (!r.ok) { setAuthError(r.error || "Inloggen mislukt."); return; }
+    setAuthUser(r.user);
+  }, []);
+
+  const doSignOut = useCallback(async () => {
+    await MVCloud.signOut();
+    setAuthUser(null);
+  }, []);
+
+  // pull shared sessions from the database on startup (cloud is the source of truth)
+  const pullCloud = useCallback(() => {
+    if (!MVCloud.configured()) { setCloudStatus("local"); return; }
+    setCloudStatus("loading");
+    MVCloud.loadAll().then((cloudMap) => {
+      if (cloudMap) {
+        setSessions((prev) => {
+          const merged = { ...prev };
+          Object.keys(cloudMap).forEach((id) => {
+            const c = MVStore.hydrate({ ...cloudMap[id] });
+            const local = merged[id];
+            if (!local || (c.updatedAt || 0) >= (local.updatedAt || 0)) merged[id] = c;
+          });
+          return merged;
+        });
+      }
+      setCloudStatus("ok");
+    }).catch((e) => { console.error("cloud load mislukt", e); setCloudStatus("error"); });
+  }, []);
+
+  useEffect(() => { if (!authGate || authUser) pullCloud(); /* eslint-disable-next-line */ }, [authUser]);
+
+  // persist sessions (debounced) — local always, plus cloud upsert for changed sessions
   useEffect(() => {
     if (firstRun.current) { firstRun.current = false; return; }
     setSaving(true);
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => {
+    saveTimer.current = setTimeout(async () => {
       MVStore.saveAll(sessions);
+      if (MVCloud.configured() && dirty.current.size) {
+        const ids = [...dirty.current];
+        dirty.current.clear();
+        try {
+          for (const id of ids) { if (sessions[id]) await MVCloud.upsert(sessions[id]); }
+          setCloudStatus("ok");
+        } catch (e) { console.error("cloud opslaan mislukt", e); setCloudStatus("error"); }
+      }
       setSaving(false);
     }, 350);
     return () => clearTimeout(saveTimer.current);
@@ -62,6 +158,7 @@ function MerkverkenningApp() {
       next.updatedAt = Date.now();
       return { ...prev, [currentId]: next };
     });
+    markDirty(currentId);
   }, [currentId]);
 
   // ---- session lifecycle ----
@@ -69,6 +166,7 @@ function MerkverkenningApp() {
   const createSession = (meta) => {
     const s = MVStore.newSession(meta);
     setSessions((prev) => ({ ...prev, [s.id]: s }));
+    markDirty(s.id);
     setCurrentId(s.id); setPageIndex(0); setPrep(true); setView("session");
   };
   const importSession = (obj) => {
@@ -77,6 +175,7 @@ function MerkverkenningApp() {
     s.id = MVStore.uid(); // fresh id to avoid clashing
     s.updatedAt = Date.now();
     setSessions((prev) => ({ ...prev, [s.id]: s }));
+    markDirty(s.id);
   };
   const duplicateSession = (id) => {
     const src = sessions[id]; if (!src) return;
@@ -85,9 +184,12 @@ function MerkverkenningApp() {
     copy.header = { ...copy.header, klant: (copy.header.klant || "Sessie") + " (kopie)" };
     copy.createdAt = copy.updatedAt = Date.now();
     setSessions((prev) => ({ ...prev, [copy.id]: copy }));
+    markDirty(copy.id);
   };
   const deleteSession = (id) => {
     setSessions((prev) => { const n = { ...prev }; delete n[id]; return n; });
+    dirty.current.delete(id);
+    if (MVCloud.configured()) MVCloud.remove(id).catch((e) => console.error("cloud verwijderen mislukt", e));
     if (currentId === id) { setView("portal"); setCurrentId(null); }
   };
   const exportCurrent = () => {
@@ -119,10 +221,19 @@ function MerkverkenningApp() {
     return () => window.removeEventListener("keydown", onKey);
   }, [view, goNext, goPrev]);
 
+  if (authGate && !authReady) {
+    return <div className="mv-login"><div className="mv-login__checking">Even controleren…</div></div>;
+  }
+  if (authGate && !authUser) {
+    return <LoginScreen onSignIn={doSignIn} busy={authBusy} error={authError} />;
+  }
+
   if (view === "portal") {
     return (
       <Portal sessions={sessions} onOpen={openSession} onCreate={createSession}
-        onImport={importSession} onDuplicate={duplicateSession} onDelete={deleteSession} />
+        onImport={importSession} onDuplicate={duplicateSession} onDelete={deleteSession}
+        cloudStatus={cloudStatus} onReloadCloud={pullCloud} onCloudConfigChange={pullCloud}
+        authUser={authUser} onSignOut={doSignOut} />
     );
   }
 

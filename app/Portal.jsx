@@ -78,12 +78,15 @@ function SessionCard({ s, onOpen, onMenu }) {
   );
 }
 
-function Portal({ sessions, onOpen, onCreate, onImport, onDuplicate, onDelete }) {
+function Portal({ sessions, onOpen, onCreate, onImport, onDuplicate, onDelete, cloudStatus, onReloadCloud, onCloudConfigChange, authUser, onSignOut }) {
   const [showNew, setShowNew] = useStatePo(false);
   const [menu, setMenu] = useStatePo(null); // {x,y,session}
+  const [showDb, setShowDb] = useStatePo(false);
   const fileRef = useRefPo(null);
 
   const list = Object.values(sessions).sort((a, b) => b.updatedAt - a.updatedAt);
+
+  const cloudOn = cloudStatus && cloudStatus !== "local";
 
   const handleImport = (e) => {
     const file = e.target.files[0];
@@ -105,12 +108,28 @@ function Portal({ sessions, onOpen, onCreate, onImport, onDuplicate, onDelete })
         <div className="mv-portal__top">
           <img src="assets/logo-xvector-white.svg" alt="x vector" />
           <span className="mv-portal__tag">Merkverkenning · sessie-instrument</span>
+          <button className="mv-dbchip" onClick={() => setShowDb(true)}
+            title="Database-instellingen">
+            <span className={"mv-dbchip__dot is-" + (cloudStatus || "local")} />
+            {cloudStatus === "ok" ? "Database verbonden"
+              : cloudStatus === "loading" ? "Verbinden…"
+              : cloudStatus === "error" ? "Database — fout"
+              : "Lokaal (deze browser)"}
+            <Icon name="settings" size={15} />
+          </button>
+          {authUser && (
+            <button className="mv-dbchip" onClick={onSignOut} title={"Ingelogd als " + (authUser.email || "")}>
+              <Icon name="back" size={15} /> Uitloggen
+            </button>
+          )}
         </div>
 
         <h1>Verkenning van<br />imago &amp; identiteit<span className="x" style={{ color: "var(--xv-red)" }}>.</span></h1>
         <p className="mv-portal__lead">
           Zet een sessie vooraf klaar, vul ’m live in met de klant, en pak ’m later weer op.
-          Alles wordt automatisch bewaard in deze browser.
+          {cloudOn
+            ? " Alles wordt bewaard in de database — op elk apparaat terug te vinden."
+            : " Alles wordt automatisch bewaard in deze browser."}
         </p>
 
         <div className="mv-portal__actions">
@@ -131,6 +150,9 @@ function Portal({ sessions, onOpen, onCreate, onImport, onDuplicate, onDelete })
       </div>
 
       {showNew && <NewSessionModal onClose={() => setShowNew(false)} onCreate={(f) => { setShowNew(false); onCreate(f); }} />}
+
+      {showDb && <SupabaseModal onClose={() => setShowDb(false)} cloudStatus={cloudStatus}
+        onReload={onReloadCloud} onChange={onCloudConfigChange} authUser={authUser} onSignOut={onSignOut} />}
 
       {menu && (
         <PortalMenu menu={menu} onClose={() => setMenu(null)}
@@ -169,3 +191,88 @@ function PortalMenu({ menu, onClose, onOpen, onDuplicate, onDelete }) {
 }
 
 Object.assign(window, { Portal });
+
+function SupabaseModal({ onClose, cloudStatus, onReload, onChange, authUser, onSignOut }) {
+  const current = MVCloud.getConfig();
+  const baked = (window.MV_SUPABASE && !/REPLACE/i.test(window.MV_SUPABASE.url || "REPLACE")) ? window.MV_SUPABASE : null;
+  const [url, setUrl] = useStatePo(current && current.source === "browser" ? current.url : "");
+  const [key, setKey] = useStatePo(current && current.source === "browser" ? current.anonKey : "");
+  const [busy, setBusy] = useStatePo(false);
+  const [result, setResult] = useStatePo(null); // {ok, msg}
+
+  const doTest = async () => {
+    if (!url.trim() || !key.trim()) { setResult({ ok: false, msg: "Vul beide velden in." }); return; }
+    setBusy(true); setResult(null);
+    const r = await MVCloud.test({ url, anonKey: key });
+    setBusy(false);
+    setResult(r.ok ? { ok: true, msg: "Verbinding gelukt — tabel ‘sessions’ gevonden." } : { ok: false, msg: r.error });
+  };
+  const doSave = async () => {
+    if (!url.trim() || !key.trim()) { setResult({ ok: false, msg: "Vul beide velden in." }); return; }
+    setBusy(true);
+    const r = await MVCloud.test({ url, anonKey: key });
+    if (!r.ok) { setBusy(false); setResult({ ok: false, msg: r.error }); return; }
+    MVCloud.setConfig({ url, anonKey: key });
+    setBusy(false);
+    onChange && onChange();
+    onClose();
+  };
+  const doClear = () => {
+    MVCloud.clearConfig();
+    onChange && onChange();
+    onClose();
+  };
+
+  return (
+    <div className="mv-modal-bg" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="mv-modal" style={{ maxWidth: 560 }}>
+        <div className="mv-modal__head">
+          <h3>Database (Supabase)</h3>
+          <p className="mv-hint" style={{ marginTop: 4 }}>
+            Verbind met je Supabase-project om sessies centraal te bewaren — op elk apparaat terug te vinden.
+            Zonder verbinding werkt de tool gewoon lokaal in deze browser.
+          </p>
+        </div>
+        <div className="mv-modal__body">
+          <div className="mv-dbstatus">
+            <span className={"mv-dbchip__dot is-" + (cloudStatus || "local")} />
+            {cloudStatus === "ok" ? "Verbonden"
+              : cloudStatus === "loading" ? "Verbinden…"
+              : cloudStatus === "error" ? "Verbindingsfout — controleer URL/sleutel of de tabel."
+              : "Niet verbonden (lokaal)"}
+            {baked && <span className="mv-hint" style={{ marginLeft: 8 }}>· standaard ingesteld via config.js</span>}
+          </div>
+          {authUser && (
+            <div className="mv-dbstatus" style={{ marginTop: -8 }}>
+              <Icon name="folder" size={15} /> Ingelogd als <strong style={{ fontWeight: 600 }}>{authUser.email}</strong>
+              <button className="mv-linkbtn" style={{ marginLeft: "auto" }} onClick={() => { onSignOut && onSignOut(); onClose(); }}>Uitloggen</button>
+            </div>
+          )}
+          <div className="mv-field">
+            <label>Project URL</label>
+            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://xxxxxxxx.supabase.co" spellCheck={false} />
+          </div>
+          <div className="mv-field">
+            <label>anon (public) key</label>
+            <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="eyJhbGciOi…" spellCheck={false} />
+          </div>
+          {result && (
+            <div className="mv-dbresult" style={{ color: result.ok ? "var(--xv-green, #2c7)" : "var(--xv-red)" }}>
+              {result.ok ? "✓ " : "✕ "}{result.msg}
+            </div>
+          )}
+          <p className="mv-hint" style={{ marginTop: 10 }}>
+            Te vinden in Supabase → Project → Settings → API. De ‘anon public’ key is bedoeld voor gebruik in de browser.
+          </p>
+        </div>
+        <div className="mv-modal__foot" style={{ justifyContent: "space-between" }}>
+          <Btn variant="ghost" onClick={doClear}>Verbinding wissen</Btn>
+          <div className="mv-row" style={{ gap: 10 }}>
+            <Btn variant="ghost" onClick={doTest} disabled={busy}>{busy ? "Bezig…" : "Test verbinding"}</Btn>
+            <Btn variant="accent" icon="check" onClick={doSave} disabled={busy}>Opslaan &amp; verbinden</Btn>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
