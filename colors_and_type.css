@@ -1,0 +1,240 @@
+/* ============================================================
+   x vector — Design Tokens
+   Colors, Typography, Spacing, Radii, Shadows
+   ============================================================ */
+
+/* Webfonts — Ubuntu is the brand face. Local files in /fonts.
+   JetBrains Mono is kept for code/numerics (utility only). */
+@font-face { font-family: "Ubuntu"; src: url("fonts/Ubuntu-Light.ttf") format("truetype");        font-weight: 300; font-style: normal;  font-display: swap; }
+@font-face { font-family: "Ubuntu"; src: url("fonts/Ubuntu-LightItalic.ttf") format("truetype");  font-weight: 300; font-style: italic;  font-display: swap; }
+@font-face { font-family: "Ubuntu"; src: url("fonts/Ubuntu-Regular.ttf") format("truetype");      font-weight: 400; font-style: normal;  font-display: swap; }
+@font-face { font-family: "Ubuntu"; src: url("fonts/Ubuntu-Italic.ttf") format("truetype");       font-weight: 400; font-style: italic;  font-display: swap; }
+@font-face { font-family: "Ubuntu"; src: url("fonts/Ubuntu-Medium.ttf") format("truetype");       font-weight: 500; font-style: normal;  font-display: swap; }
+@font-face { font-family: "Ubuntu"; src: url("fonts/Ubuntu-MediumItalic.ttf") format("truetype"); font-weight: 500; font-style: italic;  font-display: swap; }
+@font-face { font-family: "Ubuntu"; src: url("fonts/Ubuntu-Bold.ttf") format("truetype");         font-weight: 700; font-style: normal;  font-display: swap; }
+@font-face { font-family: "Ubuntu"; src: url("fonts/Ubuntu-BoldItalic.ttf") format("truetype");   font-weight: 700; font-style: italic;  font-display: swap; }
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap");
+
+:root {
+  /* ---------- Brand colors ---------- */
+  --xv-navy:        #1C2445;   /* primary brand mark color */
+  --xv-navy-deep:   #131A33;   /* darker navy for backgrounds, headers */
+  --xv-navy-soft:   #2A335A;   /* hover / pressed surface */
+  --xv-red:         #EB5E57;   /* the "x" — accent only, never body */
+  --xv-red-deep:    #D44A43;   /* hover */
+  --xv-white:       #FFFFFF;
+  --xv-paper:       #F6F4EE;   /* warm off-white, backgrounds */
+  --xv-cream:       #EDE9DE;   /* slightly deeper paper */
+
+  /* ---------- Neutrals ---------- */
+  --xv-ink:         #0D1226;   /* near-black, body text on paper */
+  --xv-grey-900:    #1F2541;
+  --xv-grey-700:    #4A4F66;
+  --xv-grey-500:    #8388A0;
+  --xv-grey-300:    #C7C9D4;
+  --xv-grey-200:    #E2E3EA;
+  --xv-grey-100:    #EFEFF3;
+  --xv-grey-50:     #F8F8FA;
+
+  /* ---------- Semantic foreground / background ---------- */
+  --bg:             var(--xv-paper);
+  --bg-alt:         var(--xv-cream);
+  --bg-inverse:     var(--xv-navy);
+  --fg:             var(--xv-ink);
+  --fg-muted:       var(--xv-grey-700);
+  --fg-subtle:      var(--xv-grey-500);
+  --fg-inverse:     var(--xv-white);
+  --accent:         var(--xv-red);
+  --border:         var(--xv-grey-200);
+  --border-strong:  var(--xv-grey-300);
+
+  /* ---------- Type ---------- */
+  --font-sans:      "Ubuntu", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display:   "Ubuntu", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-mono:      "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* Modular scale — direct & no-nonsense, slight bias toward big display */
+  --fs-xs:    12px;
+  --fs-sm:    14px;
+  --fs-base:  16px;
+  --fs-md:    18px;
+  --fs-lg:    20px;
+  --fs-xl:    24px;
+  --fs-2xl:   32px;
+  --fs-3xl:   44px;
+  --fs-4xl:   60px;
+  --fs-5xl:   84px;
+  --fs-6xl:   120px;
+
+  --lh-tight:  1.05;  /* @kind font */
+  --lh-snug:   1.2;   /* @kind font */
+  --lh-base:   1.55;  /* @kind font */
+  --lh-loose:  1.7;   /* @kind font */
+
+  --tracking-display: -0.025em;
+  --tracking-tight:   -0.01em;
+  --tracking-base:    0;
+  --tracking-wide:    0.06em;
+  --tracking-cap:     0.14em;   /* eyebrow / overlines */
+
+  /* ---------- Spacing (4-step base) ---------- */
+  --sp-1:   4px;
+  --sp-2:   8px;
+  --sp-3:   12px;
+  --sp-4:   16px;
+  --sp-5:   24px;
+  --sp-6:   32px;
+  --sp-7:   48px;
+  --sp-8:   64px;
+  --sp-9:   96px;
+  --sp-10:  128px;
+
+  /* ---------- Radii — minimal, mostly squared ---------- */
+  --r-none:  0px;
+  --r-xs:    2px;
+  --r-sm:    4px;
+  --r-md:    6px;
+  --r-lg:    10px;
+  --r-pill:  999px;
+
+  /* ---------- Borders ---------- */
+  --bw-1: 1px;
+  --bw-2: 2px;
+  --bw-3: 3px;
+
+  /* ---------- Shadows — restrained, functional ---------- */
+  --shadow-sm:  0 1px 2px rgba(13, 18, 38, 0.06);
+  --shadow-md:  0 4px 16px rgba(13, 18, 38, 0.08);
+  --shadow-lg:  0 18px 48px rgba(13, 18, 38, 0.12);
+  --shadow-hard: 6px 6px 0 var(--xv-navy);   /* signature "block" shadow */
+
+  /* ---------- Motion ---------- */
+  --ease-out:   cubic-bezier(0.2, 0.7, 0.2, 1);    /* @kind other */
+  --ease-in-out: cubic-bezier(0.6, 0, 0.2, 1);     /* @kind other */
+  --dur-fast:   120ms;  /* @kind other */
+  --dur-base:   200ms;  /* @kind other */
+  --dur-slow:   400ms;  /* @kind other */
+
+  /* ---------- Layout ---------- */
+  --container:    1240px;
+  --container-sm: 880px;
+  --gutter:       var(--sp-5);
+}
+
+/* ===== Base ===== */
+html { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-size-adjust: 100%; }
+
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  color: var(--fg);
+  background: var(--bg);
+  letter-spacing: var(--tracking-base);
+}
+
+/* ===== Semantic type ===== */
+.xv-display, h1.xv-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(48px, 8vw, var(--fs-6xl));
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-display);
+  color: var(--fg);
+  text-wrap: balance;
+}
+.xv-h1, h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-4xl);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--tracking-display);
+  color: var(--fg);
+  text-wrap: balance;
+}
+.xv-h2, h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-3xl);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--tracking-display);
+  color: var(--fg);
+  text-wrap: balance;
+}
+.xv-h3, h3 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-2xl);
+  line-height: var(--lh-snug);
+  letter-spacing: var(--tracking-tight);
+  color: var(--fg);
+}
+.xv-h4, h4 {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-xl);
+  line-height: var(--lh-snug);
+  color: var(--fg);
+}
+.xv-eyebrow {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  letter-spacing: var(--tracking-cap);
+  text-transform: uppercase;
+  color: var(--xv-red);
+}
+.xv-lead {
+  font-size: var(--fs-lg);
+  line-height: var(--lh-base);
+  color: var(--fg-muted);
+  text-wrap: pretty;
+  max-width: 60ch;
+}
+.xv-body, p {
+  font-size: var(--fs-base);
+  line-height: var(--lh-base);
+  color: var(--fg);
+  text-wrap: pretty;
+}
+.xv-small, small {
+  font-size: var(--fs-sm);
+  line-height: var(--lh-base);
+  color: var(--fg-muted);
+}
+.xv-caption {
+  font-size: var(--fs-xs);
+  line-height: var(--lh-base);
+  color: var(--fg-subtle);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+}
+.xv-mono, code, kbd, pre {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+}
+
+/* ===== Surfaces ===== */
+.xv-surface {
+  background: var(--bg);
+  color: var(--fg);
+}
+.xv-surface--inverse {
+  background: var(--bg-inverse);
+  color: var(--fg-inverse);
+}
+.xv-surface--inverse .xv-eyebrow { color: var(--xv-red); }
+.xv-surface--inverse h1, .xv-surface--inverse h2, .xv-surface--inverse h3 { color: var(--xv-white); }
+.xv-surface--inverse .xv-lead { color: rgba(255,255,255,0.78); }
+
+/* ===== Signature dotted-grid backdrop (from the logo) ===== */
+.xv-grid-bg {
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--xv-grey-300) 0.9px, transparent 0.9px);
+  background-size: 12px 12px;
+}
+.xv-grid-bg--inverse {
+  background-color: var(--xv-navy);
+  background-image: radial-gradient(rgba(255,255,255,0.10) 0.9px, transparent 0.9px);
+  background-size: 12px 12px;
+}
