@@ -31,6 +31,19 @@ function Sliders({ sliders, clientColor, editable, layer, onChange }) {
     const cur = sliders.values[rowId] || {};
     onChange({ ...sliders, values: { ...sliders.values, [rowId]: { ...cur, [which]: x } } });
   };
+  const addRow = () => {
+    const id = "r" + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+    onChange({
+      ...sliders,
+      rows: [...sliders.rows, { id, left: "", right: "" }],
+      values: { ...sliders.values, [id]: { now: 0.5 } },
+    });
+  };
+  const deleteRow = (id) => {
+    const values = { ...sliders.values };
+    delete values[id];
+    onChange({ ...sliders, rows: sliders.rows.filter((r) => r.id !== id), values });
+  };
 
   return (
     <div className="mv-sliders">
@@ -45,13 +58,20 @@ function Sliders({ sliders, clientColor, editable, layer, onChange }) {
           futureLayer={futureLayer}
           setRow={setRow}
           setValue={setValue}
+          onDelete={() => deleteRow(r.id)}
+          canDelete={editable && sliders.rows.length > 1}
         />
       ))}
+      {editable && (
+        <div className="mv-sliders__add">
+          <Btn variant="ghost" size="sm" icon="plus" onClick={addRow}>Kenmerk toevoegen</Btn>
+        </div>
+      )}
     </div>
   );
 }
 
-function SliderRow({ row, value, clientColor, editable, nowDraggable, futureLayer, setRow, setValue }) {
+function SliderRow({ row, value, clientColor, editable, nowDraggable, futureLayer, setRow, setValue, onDelete, canDelete }) {
   const trackRef = React.useRef(null);
 
   const startDrag = (which) => (e) => {
@@ -85,11 +105,9 @@ function SliderRow({ row, value, clientColor, editable, nowDraggable, futureLaye
         <div className="mv-track__tick" />
         <div
           className={"mv-dot mv-dot--client" + (nowDraggable ? "" : " is-locked")}
-          style={{ left: value.now * 100 + "%", top: "50%", background: clientColor }}
+          style={{ left: value.now * 100 + "%", top: "50%", background: futureLayer ? "#8388A0" : clientColor }}
           onPointerDown={startDrag("now")}
-        >
-          <span className="mv-dot__clienttag">NU</span>
-        </div>
+        />
         {futureLayer && value.future != null && (
           <div
             className="mv-dot mv-dot--client mv-dot--future"
@@ -97,14 +115,17 @@ function SliderRow({ row, value, clientColor, editable, nowDraggable, futureLaye
             onPointerDown={startDrag("future")}
           >
             <span className="ring" style={{ borderColor: clientColor }} />
-            <span className="core" style={{ background: clientColor }} />
-            <span className="mv-dot__clienttag">STRAKS</span>
           </div>
         )}
       </div>
       <div className="mv-srow__label r">
         <EditableText value={row.right} onChange={setRow(row.id, "right")} editable={editable} placeholder="rechts" />
       </div>
+      {canDelete && (
+        <button className="mv-srow__del" onClick={onDelete} aria-label="Kenmerk verwijderen" title="Verwijderen">
+          <Icon name="trash" size={18} />
+        </button>
+      )}
     </div>
   );
 }

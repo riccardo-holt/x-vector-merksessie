@@ -35,6 +35,7 @@ function ensureQuadPlaced(quad, competitors, layer, needFuture) {
 }
 
 function QuadLegend({ competitors, clientColor, showFuture }) {
+  const GREY = "#8388A0";
   return (
     <div className="mv-legend">
       <div className="mv-legend__title">Legenda</div>
@@ -45,22 +46,30 @@ function QuadLegend({ competitors, clientColor, showFuture }) {
             <span>{c.name || "Naamloos"}</span>
           </div>
         ))}
-        <div className="mv-legend__item is-client">
-          <span className="lg-dot" style={{ background: clientColor }} />
-          <span><strong>Jullie — nu</strong></span>
-        </div>
-        {showFuture && (
-          <div className="mv-legend__item">
-            <span className="lg-dot lg-future" style={{ background: clientColor, borderColor: clientColor }} />
-            <span><strong>Jullie — straks</strong></span>
+        {!showFuture && (
+          <div className="mv-legend__item is-client">
+            <span className="lg-dot" style={{ background: clientColor }} />
+            <span><strong>Jullie</strong></span>
           </div>
+        )}
+        {showFuture && (
+          <>
+            <div className="mv-legend__item is-client">
+              <span className="lg-dot" style={{ background: GREY }} />
+              <span><strong>Nu</strong></span>
+            </div>
+            <div className="mv-legend__item">
+              <span className="lg-dot lg-future" style={{ borderColor: clientColor }} />
+              <span><strong>Ambitie</strong></span>
+            </div>
+          </>
         )}
       </div>
     </div>
   );
 }
 
-function Quadrant({ quad, competitors, clientColor, editable, layer, onChange, size = 600 }) {
+function Quadrant({ quad, competitors, clientColor, editable, layer, onChange, size = 600, dimCompetitors = false }) {
   const plotRef = useRefQ(null);
   const dragRef = useRefQ(null);
 
@@ -102,7 +111,7 @@ function Quadrant({ quad, competitors, clientColor, editable, layer, onChange, s
     window.addEventListener("pointerup", up);
   };
 
-  const Dot = ({ pos, color, kind, id, label, future, clientLabel, draggable }) => {
+  const Dot = ({ pos, color, kind, id, label, future, draggable }) => {
     if (!pos) return null;
     const cls = ["mv-dot"];
     if (kind !== "comp") cls.push("mv-dot--client");
@@ -119,8 +128,6 @@ function Quadrant({ quad, competitors, clientColor, editable, layer, onChange, s
         onPointerDown={draggable ? startDrag(kind, id) : undefined}
       >
         {future && <span className="ring" style={{ borderColor: color }} />}
-        {future && <span className="core" style={{ background: color }} />}
-        {clientLabel && <span className="mv-dot__clienttag">{clientLabel}</span>}
         {label && <span className="mv-dot__tag">{label}</span>}
       </div>
     );
@@ -151,7 +158,7 @@ function Quadrant({ quad, competitors, clientColor, editable, layer, onChange, s
             kind="comp"
             id={c.id}
             pos={quad.dots[c.id]}
-            color={c.color}
+            color={dimCompetitors ? "#C7C9D4" : c.color}
             label={c.name || "Naamloos"}
             draggable={nowDraggable}
           />
@@ -161,7 +168,6 @@ function Quadrant({ quad, competitors, clientColor, editable, layer, onChange, s
           kind="now"
           pos={quad.clientNow}
           color={clientColor}
-          clientLabel="NU"
           draggable={nowDraggable}
         />
 
@@ -171,7 +177,6 @@ function Quadrant({ quad, competitors, clientColor, editable, layer, onChange, s
             future
             pos={quad.clientFuture}
             color={clientColor}
-            clientLabel="STRAKS"
             draggable={true}
           />
         )}

@@ -117,23 +117,23 @@ function AutoTextarea({ value, onChange, placeholder, className, minRows = 3, st
 
 /* ---------- Stage scaler: fits 1600x900 canvas into its container ---------- */
 function useStageScale(designW = 1600, designH = 900) {
-  const wrapRef = useRef(null);
+  const [node, setNode] = useState(null);
   const [scale, setScale] = useState(1);
+  const wrapRef = useCallback((el) => setNode(el), []);
   useLayoutEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
+    if (!node) return;
     const compute = () => {
-      const r = el.getBoundingClientRect();
+      const r = node.getBoundingClientRect();
       const pad = 24;
       const s = Math.min((r.width - pad) / designW, (r.height - pad) / designH);
       setScale(s > 0 ? s : 0.1);
     };
     compute();
     const ro = new ResizeObserver(compute);
-    ro.observe(el);
+    ro.observe(node);
     window.addEventListener("resize", compute);
     return () => { ro.disconnect(); window.removeEventListener("resize", compute); };
-  }, [designW, designH]);
+  }, [node, designW, designH]);
   return [wrapRef, scale];
 }
 

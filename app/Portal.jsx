@@ -4,11 +4,11 @@
    ============================================================ */
 const { useState: useStatePo, useRef: useRefPo } = React;
 
-const CLIENT_COLOR_CHOICES = ["#3FA535", "#13B4A6", "#F08A24", "#7A5BD6", "#E5197E", "#1C2445"];
+const CLIENT_COLOR_CHOICES = ["#EB5E57", "#1CA7EC", "#F08A24", "#7A5BD6", "#E5197E", "#3FA535", "#13B4A6"];
 
 function NewSessionModal({ onClose, onCreate }) {
   const today = MVStore.formatDate(Date.now());
-  const [f, setF] = useStatePo({ klant: "", fase: "Fase 01", titel: "Verkenning imago en identiteit", datum: today, clientColor: "#3FA535" });
+  const [f, setF] = useStatePo({ klant: "", fase: "Fase 01", titel: "Verkenning imago en identiteit", datum: today, clientColor: "#EB5E57" });
   const set = (k) => (e) => setF({ ...f, [k]: e.target ? e.target.value : e });
   return (
     <div className="mv-modal-bg" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
@@ -43,7 +43,7 @@ function NewSessionModal({ onClose, onCreate }) {
                   }} />
               ))}
               <span className="mv-swatch" style={{ width: 34, height: 34, background: f.clientColor }} title="Eigen kleur">
-                <input type="color" value={f.clientColor[0] === "#" ? f.clientColor : "#3FA535"} onChange={set("clientColor")} />
+                <input type="color" value={f.clientColor[0] === "#" ? f.clientColor : "#EB5E57"} onChange={set("clientColor")} />
               </span>
             </div>
           </div>
@@ -106,7 +106,7 @@ function Portal({ sessions, onOpen, onCreate, onImport, onDuplicate, onDelete, c
     <div className="mv-portal">
       <div className="mv-portal__inner">
         <div className="mv-portal__top">
-          <img src="assets/logo-xvector-white.svg" alt="x vector" />
+          <img src="assets/logo-white.png" alt="x vector" />
           <span className="mv-portal__tag">Merkverkenning · sessie-instrument</span>
           <button className="mv-dbchip" onClick={() => setShowDb(true)}
             title="Database-instellingen">

@@ -2,12 +2,12 @@
    App.jsx — shell, navigatie, voorbereidingsmodus, opslaan
    ============================================================ */
 const { useState, useEffect, useRef, useCallback } = React;
-const LOGO_NAVY = "assets/logo-xvector.svg";   // color wordmark (navy + red x)
-const LOGO_WHITE = "assets/logo-xvector-white.svg";
+const LOGO_NAVY = "assets/logo-color.png";   // color wordmark (navy + red x) — crisp PNG
+const LOGO_WHITE = "assets/logo-white.png";
 
 const NAV_KEY = "xv_mv_nav_v1";
 
-function LoginScreen({ onSignIn, busy, error }) {
+function LoginScreen({ onSignIn, busy, error, onLocal }) {
   const presetEmail = (window.MV_SUPABASE && window.MV_SUPABASE.loginEmail) || "";
   const [email, setEmail] = useState(presetEmail);
   const [pw, setPw] = useState("");
@@ -34,6 +34,11 @@ function LoginScreen({ onSignIn, busy, error }) {
         <button className="mv-login__btn" type="submit" disabled={busy || !pw}>
           {busy ? "Bezig…" : "Inloggen"}
         </button>
+        {onLocal && (
+          <button type="button" className="mv-login__local" onClick={onLocal}>
+            Even lokaal verkennen — zonder database
+          </button>
+        )}
       </form>
     </div>
   );
@@ -53,6 +58,7 @@ function MerkverkenningApp() {
   const [authReady, setAuthReady] = useState(!authGate); // no cloud → no login needed
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState(null);
+  const [localMode, setLocalMode] = useState(false); // doorklikken zonder database (lokaal testen)
 
   const [wrapRef, scale] = useStageScale(1600, 900);
   const saveTimer = useRef(null);
@@ -224,8 +230,9 @@ function MerkverkenningApp() {
   if (authGate && !authReady) {
     return <div className="mv-login"><div className="mv-login__checking">Even controleren…</div></div>;
   }
-  if (authGate && !authUser) {
-    return <LoginScreen onSignIn={doSignIn} busy={authBusy} error={authError} />;
+  if (authGate && !authUser && !localMode) {
+    return <LoginScreen onSignIn={doSignIn} busy={authBusy} error={authError}
+      onLocal={() => { setLocalMode(true); setCloudStatus("local"); }} />;
   }
 
   if (view === "portal") {

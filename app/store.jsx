@@ -68,13 +68,13 @@
         titel: opts.titel || "Verkenning imago en identiteit",
         datum: opts.datum || formatDate(now),
       },
-      clientColor: opts.clientColor || "#3FA535", // striking green, like the example
+      clientColor: opts.clientColor || "#EB5E57", // x vector rood als standaard
       intro: {
         kroegVraag:
-          "Je bent in de kroeg, of op een verjaardag van een vriend(in). Daar zijn mensen die jou nog niet goed kennen. Ze vragen wat voor werk je doet. Wat zeg je dan?",
+          "Je bent op een verjaardag. Daar zijn mensen die jou nog niet goed kennen. Iemand vraagt waar je werkt.\n\nWat zeg je?",
         kroegAntwoord: "",
         personaVraag:
-          "Wie is je bedrijf, product of dienst? Stel: het komt de ruimte binnen — hoe ziet het eruit? Man of vrouw, hoe oud, uiterlijk, gedrag…",
+          "Wie is je bedrijf, product of dienst? Stel: het komt de ruimte binnen — hoe ziet het eruit?",
         personaAntwoord: "",
       },
       competitors: [], // {id, name, color}
@@ -85,6 +85,7 @@
         values: {}, // rowId -> {now: 0..1, future: 0..1|null}
         lockedNow: false,
       },
+      audience: { ranked: [], labels: {}, lockedNow: false, desired: [] }, // volgorde (max 6) + tekst-overrides + lock + gewenste top 3
       notes: "",
     };
   }
@@ -114,9 +115,12 @@
     if (!s.quad2) s.quad2 = blankQuad(defaultAxes2());
     if (!s.sliders) s.sliders = { rows: defaultCharacteristics(), values: {}, lockedNow: false };
     if (!s.sliders.values) s.sliders.values = {};
+    if (!s.audience || !Array.isArray(s.audience.ranked)) s.audience = { ranked: [], labels: {}, lockedNow: false, desired: [] };
+    if (!s.audience.labels) s.audience.labels = {};
+    if (!Array.isArray(s.audience.desired)) s.audience.desired = [];
     if (!s.intro) s.intro = {};
     if (!Array.isArray(s.competitors)) s.competitors = [];
-    if (!s.clientColor) s.clientColor = "#3FA535";
+    if (!s.clientColor) s.clientColor = "#EB5E57";
     return s;
   }
 
